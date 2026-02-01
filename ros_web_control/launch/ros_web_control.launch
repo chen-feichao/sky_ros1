@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- ROS Web控制服务器参数 -->
+    <arg name="web_host" default="0.0.0.0" />
+    <arg name="web_port" default="6055" />
+    
+    <!-- RTSP转HLS参数 -->
+    <arg name="rtsp_url" default="rtsp://example.com/stream" />
+    <arg name="hls_port" default="5001" />
+    <arg name="hls_output_dir" default="/tmp/hls" />
+    
+    <!-- 启动ROS Web服务器 -->
+    <node name="ros_web_server" pkg="ros_web_control" type="ros_web_server.py" output="screen" respawn="true">
+        <param name="host" value="$(arg web_host)" />
+        <param name="port" value="$(arg web_port)" />
+    </node>
+    
+    <!-- 启动RTSP转HLS服务（可选，如果有RTSP流） -->
+    <!-- 
+    <node name="rtsp_to_hls" pkg="ros_web_control" type="rtsp_to_hls.py" output="screen">
+        <param name="rtsp_url" value="$(arg rtsp_url)" />
+        <param name="host" value="$(arg web_host)" />
+        <param name="port" value="$(arg hls_port)" />
+        <param name="hls_output_dir" value="$(arg hls_output_dir)" />
+    </node>
+    -->
+</launch>
+

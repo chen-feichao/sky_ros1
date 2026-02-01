@@ -1,0 +1,51 @@
+uint8 CMD_TYPE_DATALINK_PAIR_CTL = 2
+uint8 CMD_TYPE_VISION_DEEP_CTL = 3
+uint8 CMD_TYPE_VISION_OP_CTL = 4
+
+#   <entry value="5" name="VISION_PRECLAND_CTL">
+#     <description>control april tag flow </description>
+#     <param index="1" label="on/off">Empty</param>
+#     <param index="2" label="type"> 1:apriltag else other tag</param>
+uint8 CMD_TYPE_VISION_PRECLAND_CTL = 5
+
+#   <entry value="6" name="FILL_LIGHT_CTL">
+#     <description>control fill light </description>
+#     <param index="1" label="on/off">Empty</param>
+#     <param index="2" label="level" minValue="0" maxValue="10">scale with hardware</param>
+uint8 CMD_TYPE_FILL_LIGHT_CTL = 6
+
+#   <entry value="7" name="GET_PERIPHERAL_VERSION">
+#     <description>get peripheral version </description>
+#     <param index="1" label="device_type">type</param>
+#     <param index="2" label="device_id">Empty</param>
+uint8 CMD_TYPE_GET_PERIPHERAL_VERSION = 7
+
+#   <entry value="16" name="ALT_CMD_CTL">
+#     <description>command of ALT Co.Ltd </description>
+#     <param index="1" label="sub_cmd"> 1:force idle</param>
+uint8 CMD_TYPE_ALT_CMD_CTL = 16
+
+#   <entry value="17" name="PROLAND_COTNROL">
+#     <description>control cmd for protect landing function </description>
+#     <param index="1" label="sub_cmd"> 1:enable landing protect function 0:disable </param>
+uint8 CMD_TYPE_LAND_PROTECT = 17
+
+uint8 cmd 
+int32 param1
+int32 param2
+int32 param3
+float32 param4
+float32 param5
+float32 param6
+float32 param7
+
+---
+bool ok
+uint8 res_cmd
+int32 param1
+int32 param2
+int32 param3
+float32 param4
+float32 param5
+float32 param6
+float32 param7

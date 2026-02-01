@@ -1,0 +1,813 @@
+<?xml version="1.0"?>
+<mavlink>
+  <!-- MAVLink standard messages -->
+  <include>common.xml</include>
+  <dialect>0</dialect>
+  <enums>
+    <enum name="UAT_MOUNT_MODE">
+      <description>mount command type and description</description>
+      <entry value="1" name="MODE_FIX_YAW">
+        <description> fix gimbal absolute yaw</description>
+      </entry>
+      <entry value="2" name="MODE_FOLLOW_YAW">
+        <description>gimbal yaw follow with vehicle</description>
+      </entry>
+    </enum>
+
+    <enum name="CTL_POINT_MODE">
+      <description>mount command type and description</description>
+      <entry value="1" name="CTL_POINT_MODE_MOVE">
+        <description>empty</description>
+      </entry>
+      <entry value="2" name="CTL_POINT_MODE_FOCUS">
+        <description>empty</description>
+      </entry>
+      <entry value="3" name="CTL_POINT_MODE_TRACKING">
+        <description>empty</description>
+      </entry>
+      <entry value="4" name="CTL_POINT_MODE_GET_TEMPERATURE">
+        <description>empty</description>
+        <param index="1" label="temperature">return from UAT_MOUNT_CONTROL_ACK</param>
+      </entry>
+    </enum>
+
+    <enum name="AITRACK_STATE">
+      <description>mount command type and description</description>
+      <entry value="0" name="AITRACK_STATE_IDLE">
+        <description>empty</description>
+      </entry>
+      <entry value="1" name="AITRACK_STATE_SEARCH">
+        <description>empty</description>
+      </entry>
+      <entry value="2" name="AITRACK_STATE_TRACKING">
+        <description>empty</description>
+      </entry>
+      <entry value="3" name="AITRACK_STATE_LOST">
+        <description>empty</description>
+      </entry>
+    </enum>
+
+    <enum name="AITRACK_SOURCE">
+      <description>mount command type and description</description>
+      <entry value="0" name="AITRACK_SOURCE_IDLE">
+        <description>empty</description>
+      </entry>
+      <entry value="1" name="AITRACK_SOURCE_VISIBLE">
+        <description>empty</description>
+      </entry>
+      <entry value="2" name="AITRACK_SOURCE_IR">
+        <description>empty</description>
+      </entry>
+    </enum>
+
+    <enum name="STREAM_TYPE">
+      <description>mount command type and description</description>
+      <entry value="0" name="STREAM_TYPE_VISIBLE_ONLY">
+        <description>empty</description>
+      </entry>
+      <entry value="1" name="STREAM_TYPE_IR_ONLY">
+        <description>empty</description>
+      </entry>
+      <entry value="2" name="STREAM_TYPE_IR_IN_VISIBLE">
+        <description>empty</description>
+      </entry>
+      <entry value="3" name="STREAM_TYPE_VISIBLE_IN_IR">
+        <description>empty</description>
+      </entry>
+      <entry value="4" name="STREAM_TYPE_VISIBLE_WITH_IR">
+        <description>empty</description>
+      </entry>
+    </enum>
+
+    <enum name="IR_PALETTES">
+      <description>Colour Palettes of ir camera</description>
+      <entry value="0" name="IR_IRON">
+        <description>empty</description>
+      </entry>
+      <entry value="1" name="IR_BLACK">
+        <description>empty</description>
+      </entry>
+      <entry value="2" name="IR_WRITE">
+        <description>empty</description>
+      </entry>
+      <entry value="3" name="IR_GREY">
+        <description>empty</description>
+      </entry>
+      <entry value="4" name="IR_RAINBOW">
+        <description>empty</description>
+      </entry>
+      <entry value="5" name="IR_SEPIA">
+        <description>empty</description>
+      </entry>
+      <entry value="6" name="IR_NIGHT">
+        <description>empty</description>
+      </entry>
+      <entry value="7" name="IR_AURORA">
+        <description>empty</description>
+      </entry>
+      <entry value="8" name="IR_REDHOT">
+        <description>empty</description>
+      </entry>
+      <entry value="9" name="IR_JUNGLE">
+        <description>empty</description>
+      </entry>
+      <entry value="10" name="IR_MEDICAL">
+        <description>empty</description>
+      </entry>
+      <entry value="11" name="IR_GLORY">
+        <description>empty</description>
+      </entry>
+    </enum> 
+
+    <enum name="UAT_BATTERY_STATE" bitmask="true">
+      <description>Bitmask of battery state  </description>
+      <entry value="0" name="STATUS_FLAG_OK">
+        <description>normal status </description>
+      </entry>
+      <entry value="1" name="STATUS_POWER_ACTIVE">
+        <description>mos active</description>
+      </entry>
+      <entry value="2" name="STATUS_POWER_INACTIVE">
+        <description>mos inactive</description>
+      </entry>
+      <entry value="3" name="STATUS_PRE_ACTIVE">
+        <description>previous active</description>
+      </entry>
+      <entry value="4" name="STATUS_PRE_EVER">
+        <description>keep pre active</description>
+      </entry>
+      <entry value="5" name="STATUS_FLAG_CHARGING">
+        <description>STATUS_FLAG_CHARGING</description>
+      </entry>
+      <entry value="6" name="STATUS_FLAG_CHARGED">
+        <description>flag chared in charging mode</description>
+      </entry>
+      <entry value="7" name="STATUS_FLAG_TEMP_HOT">
+        <description>too hot</description>
+      </entry>
+      <entry value="8" name="STATUS_FLAG_TEMP_COLD">
+        <description>too cold</description>
+      </entry>
+      <entry value="9" name="STATUS_FLAG_OVERLOAD">
+        <description>safe area violation </description>
+      </entry>
+    </enum> 
+    <enum name="UAT_MOUNT_CMD">
+      <description>mount command type and description</description>
+      <!-- <entry value="16" name="SET_MOUNT_MODE">
+        <description>set mount mode</description>
+        <param index="1" label="param1">Empty</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+      </entry> -->
+
+      <entry value="1" name="SET_MOUNT_MODE">
+        <description>set mount mode</description>
+        <param index="1" label="mount mode" enum="UAT_MOUNT_MODE">Empty</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="2" name="CTL_MOUNT_ATTITUDE">
+        <description>mount attitude control</description>
+        <param index="1" label="pitch">degrees * 10^2 </param>
+        <param index="2" label="yaw">degrees * 10^2</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="3" name="CTL_MOUNT_RATE">
+        <description>mount angle speed control </description>
+        <param index="1" label="pitch" minValue="-100" maxValue="100">scale with control input</param>
+        <param index="2" label="yaw" minValue="-100" maxValue="100">scale with control input</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="4" name="CAPTURE_CONTROL">
+        <description>set mount mode</description>
+        <param index="1" label="enable">true means camera trigger </param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="5" name="VEDIO_CONTROL">
+        <description>set mount mode</description>
+        <param index="1" label="enable">true means start recording</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="6" name="CAMERA_ZOOM">
+        <description> camera zoom control</description>
+        <param index="1" label="zoom_num">0--40 * 10</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="7" name="IMAGE_SWITCH">
+        <description>switch ir or visible image</description>
+        <param index="1" label="visible_enable">bit[0]:output enable/disable</param>
+        <param index="2" label="ir_enable">bit[0]:output enable/disable bit[1:7]:ir_type</param>
+        <param index="3" label="stream_type">reference enum STREAM_TYPE</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="8" name="CONTROL_POINT">
+        <description>point_control</description>
+        <param index="1" label="mode" enum="CTL_POINT_MODE">Empty</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="pix_x" minValue="-1" maxValue="1">horizontal direction</param>
+        <param index="5" label="pix_y" minValue="-1" maxValue="1">vertical direction</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="9" name="AIREC_TRACK_CONTROL">
+        <description>track control</description>
+        <param index="1" label="track">bit[0]:track function enable/disable bit[1]:valid of target id bit[2:7] target id</param>
+        <param index="2" label="recognition">bit[0]:people; bit[1]:car</param>
+        <param index="3" label="track_source">enum AITRACK_SOURCE</param>
+        <param index="4" label="rectangle_x1" minValue="-1" maxValue="1">left-up point of recognize rectangle</param>
+        <param index="5" label="rectangle_y1" minValue="-1" maxValue="1">left-up point of recognize rectangle</param>
+        <param index="6" label="rectangle_x2" minValue="-1" maxValue="1">right-down point of recognize rectangle</param>
+        <param index="7" label="rectangle_y2" minValue="-1" maxValue="1">right-down point of recognize rectangle</param>
+      </entry>
+
+      <entry value="10" name="CAMERA_ZOOM_RATE">
+        <description> camera zoom control</description>
+        <param index="1" label="zoom_rate">-100~100</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="11" name="RECOGNIZE_CONTROL">
+        <description> recognize control </description>
+        <param index="1" label="recognition">bit[0]:people; bit[1]:car</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+   
+      <entry value="12" name="CAMERA_TEMPERATURE">
+        <description> temperature control  </description>
+        <param index="1" label="trigger">[0~1]:1:Drop,2:Frame,3:All [2]:1:enable 0:disable</param>
+        <param index="2" label="param2">|Drop:x| |Frame:startx|</param>
+        <param index="3" label="param3">|Drop:y| |Frame:starty|</param>
+        <param index="4" label="param4">|      | |Frame:endx  |</param>
+        <param index="5" label="param5">|      | |Frame:endx  |</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+    </enum>
+
+    <enum name="UAT_COMMON_CMD">
+      <description>mount command type and description</description>
+
+      <entry value="1" name="ARM_LIGHT_CTL">
+        <description>control arm light</description>
+        <param index="1" label="on/off">Empty</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="2" name="BLINK_LIGHT_CTL">
+        <description>control blink light</description>
+        <param index="1" label="on/off">Empty</param>
+        <param index="2" label="frequence" units="Hz">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="3" name="VISION_DEEP_CTL">
+        <description>control vision deep distance</description>
+        <param index="1" label="on/off">Empty</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="4" name="VISION_OP_CTL">
+        <description>control optic flow </description>
+        <param index="1" label="on/off">Empty</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="5" name="VISION_PRECLAND_CTL">
+        <description>control april tag flow </description>
+        <param index="1" label="on/off">Empty</param>
+        <param index="2" label="type"> 1:apriltag else other tag</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="6" name="FILL_LIGHT_CTL">
+        <description>control april tag flow </description>
+        <param index="1" label="on/off">Empty</param>
+        <param index="2" label="level" minValue="0" maxValue="10">scale with hardware</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="7" name="GET_PERIPHERAL_VERSION">
+        <description>get peripheral version </description>
+        <param index="1" label="device_type">type</param>
+        <param index="2" label="device_id">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="8" name="IDENTIFY_BREAKPOINT">
+        <description>from gcs to vehicle,identify get breakpoint  </description>
+        <param index="1" label="param1">type</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="9" name="OFFBOARD_UPGRADE">
+        <description>force nx recover mode </description>
+        <param index="1" label="param1">type</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="10" name="SET_LIGHT_SWITCH">
+        <description>Turn on or off the light </description>
+        <param index="1" label="enable">0: close 1: open</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="11" name="SET_LIGHT_BRIGHTNESS">
+        <description>Set light brightness </description>
+        <param index="1" label="brightness">brightness range: 0-100</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="12" name="SET_LIGHT_FLASH">
+        <description>Turn on or off the flashing state </description>
+        <param index="1" label="enable">0: close 1: open</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+      <entry value="13" name="POWEROFF_REQUEST">
+        <description> power off battery</description>
+        <param index="1" label="power">0: close 1: open</param>
+        <param index="2" label="pre_active">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>     
+      
+      <entry value="14" name="SET_ARM_THROW">
+        <description>Execution throw </description>
+        <param index="1" label="param1">throwing hook position: 0~4: One-click toss:0xff</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+      
+      <entry value="15" name="SET_ARM_HANGER">
+        <description>lock state </description>
+        <param index="1" label="lock">1: locked 0: unlocked</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+      <entry value="16" name="ALT_CMD_CTL">
+        <description>command of ALT Co.Ltd </description>
+        <param index="1" label="sub_cmd"> 1:force idle</param>
+        <param index="2" label="param2">Empty</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+
+    </enum>
+
+    <enum name="UAT_STATUS_TYPE">
+      <description>mount command type and description</description>
+      <entry value="1" name="TYPE_LIGHT">
+        <description>device type of light </description>
+        <param index="1" label="state">bitmask[0]:1=open bitmask[1]:flash active</param>
+        <param index="2" label="brightness">brightness range: 0-100</param>
+        <param index="3" label="param3">Empty</param>
+        <param index="4" label="temp_light">temperature of light invalid="-99.99"</param>
+        <param index="5" label="temp_camera">temperature of camera invalid="-99.99"</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+      <entry value="2" name="TYPE_THROW">
+        <description>device type of light </description>
+        <param index="1" label="state">1: locked 0: unlocked</param>
+        <param index="2" label="location">throwing hook position: 0~4</param>
+        <param index="3" label="error">0xc0:stuck</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+      <entry value="3" name="DROP_TEMP">
+        <description> </description>
+        <param index="1" label="x">Empty</param>
+        <param index="2" label="y">Empty</param>
+        <param index="3" label="temp">Empty</param>
+        <param index="4" label="param4">Empty</param>
+        <param index="5" label="param5">Empty</param>
+        <param index="6" label="param6">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+      <entry value="4" name="FRAME_TEMP">
+        <description></description>
+        <param index="1" label="max_x">Empty</param>
+        <param index="2" label="max_y">Empty</param>
+        <param index="3" label="min_x">Empty</param>
+        <param index="4" label="min_y">Empty</param>
+        <param index="5" label="temp_max">Empty</param>
+        <param index="6" label="temp_min">Empty</param>
+        <param index="7" label="param7">Empty</param>
+      </entry>
+    </enum>
+  </enums>
+  <!-- use common.xml messages -->
+  <messages>
+    <message id="180" name="UAT_MAV2UAVCAN">
+      <description>GCS mavlink to UAVCAN</description>
+      <field type="uint32_t[4]" name="device_id">target payload id</field>
+      <field type="uint8_t" name="valid_len">valid length of buf</field>
+      <field type="uint8_t[64]" name="buf">buf</field>
+    </message>
+
+    <message id="181" name="UAT_UAVCAN2MAV">
+      <description>GCS mavlink to UAVCAN</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="uint8_t" name="valid_len">valid length of buf</field>
+      <field type="uint8_t[64]" name="buf">buf</field>
+    </message>
+
+    <message id="182" name="UAT_MOUNT_CONTROL">
+      <description>UAT_MOUNT_CONTROL</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="uint16_t" name="command" enum="UAT_MOUNT_CMD">Empty </field>
+      <field type="int32_t" name="param1">Empty </field>
+      <field type="int32_t" name="param2">Empty </field>
+      <field type="int32_t" name="param3">Empty </field>
+      <field type="float" name="param4">Empty </field>
+      <field type="float" name="param5">Empty </field>
+      <field type="float" name="param6">Empty </field>
+      <field type="float" name="param7">Empty </field>
+    </message>
+
+    <message id="183" name="UAT_MOUNT_CONTROL_ACK">
+      <description>UAT_MOUNT_CONTROL_ACK</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="uint16_t" name="command" enum="UAT_MOUNT_CMD">Empty </field>
+      <field type="int32_t" name="param1">Empty </field>
+      <field type="int32_t" name="param2">Empty </field>
+      <field type="int32_t" name="param3">Empty </field>
+      <field type="float" name="param4">Empty </field>
+      <field type="float" name="param5">Empty </field>
+      <field type="float" name="param6">Empty </field>
+      <field type="float" name="param7">Empty </field>
+    </message>
+
+    <message id="184" name="UAT_MOUNT_STATUS">
+      <description> send mount status in fix frequency</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="int16_t" name="pitch">Empty </field>
+      <field type="int16_t" name="roll">Empty </field>
+      <field type="int16_t" name="yaw">Empty </field>
+      <field type="uint8_t" name="mount_mode">reference enum UAT_MOUNT_MODE </field>
+    </message>
+
+    <message id="185" name="UAT_RECOGNIZE_STATUS">
+      <description> recognize</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="uint8_t" name="target_id"></field>
+      <field type="uint8_t" name="rec_type"></field>
+      <field type="float" name="rec_confidence"></field>
+      <field type="float" name="rectangle_x1">empty </field>
+      <field type="float" name="rectangle_y1">empty </field>
+      <field type="float" name="rectangle_x2">empty </field>
+      <field type="float" name="rectangle_y2">empty </field>
+    </message>
+
+    <message id="186" name="UAT_TRACK_STATUS">
+      <description> recognize and track state</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="uint8_t" name="target_id"></field>
+      <field type="uint8_t" name="track_state"> enum AITRACK_STATE </field>
+      <field type="uint8_t" name="track_source"> enum AITRACK_SOURCE </field>
+      <field type="uint8_t" name="rec_type"></field>
+      <field type="float" name="rec_confidence"></field>
+      <field type="float" name="rectangle_x1">empty </field>
+      <field type="float" name="rectangle_y1">empty </field>
+      <field type="float" name="rectangle_x2">empty </field>
+      <field type="float" name="rectangle_y2">empty </field>
+      <field type="int32_t" name="latitude">latitude in degrees * 10^7 </field>
+      <field type="int32_t" name="longitude">longitude in degrees * 10^7 </field>
+      <field type="int16_t" name="alt">alt meter * 10^2</field>
+    </message>
+
+    <message id="187" name="UAT_DISTANCE_SENSOR">
+      <description> distance sensor data use between ros autopilot gcs</description>
+      <field type="uint8_t" name="bitmask_hor">bitmask[7:0] valid is true</field>
+      <field type="uint16_t[8]" name="dis_hor">Positive direction of x-axis is sector[0],each sector is 45 deg</field>
+      <field type="uint8_t" name="bitmask_ver"> bitmask[1:0] valid is true  </field>
+      <field type="uint16_t[2]" name="dis_ver"> down direction is sector[0] </field>
+    </message>
+
+    <message id="188" name="UAT_APRILTAG_SENSOR">
+      <description> apriltag or other sign recognize for precland function</description>
+      <field type="uint8_t" name="sensor_type">bitmask[7:0] valid is true</field>
+      <field type="int16_t" name="theta_x" units="radE2">theta is the angle between target and the vehicle along the vehicle body x-axis</field>
+      <field type="int16_t" name="theta_y" units="radE2">theta is the angle between target and the vehicle along the vehicle body y-axis</field>
+      <field type="uint8_t" name="dis_vaild"> true if the distance offset is valid</field>
+      <field type="int16_t" name="dis_x"> the distance between target and the vehicle along the vehicle body x-axis </field>
+      <field type="int16_t" name="dis_y"> the distance between target and the vehicle along the vehicle body y-axis </field>
+      <field type="int16_t" name="offset_yaw"> Euler yaw angle between vehicle head relative to tag positive direction </field>
+    </message>
+
+    <message id="189" name="UAT_COMMON_CONTROL">
+      <description>UAT_COMMON_CONTROL</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="uint16_t" name="command" enum="UAT_COMMON_CMD">Empty </field>
+      <field type="int32_t" name="param1">Empty </field>
+      <field type="int32_t" name="param2">Empty </field>
+      <field type="int32_t" name="param3">Empty </field>
+      <field type="float" name="param4">Empty </field>
+      <field type="float" name="param5">Empty </field>
+      <field type="float" name="param6">Empty </field>
+      <field type="float" name="param7">Empty </field>
+    </message>
+
+    <message id="190" name="UAT_OFFBOARD_STATE">
+      <description>offboard module state (temperature or cpu load..)</description>
+      <field type="int8_t" name="temperature">temperature</field>
+      <field type="int16_t" name="cpuload">Empty </field>
+    </message>
+
+    <message id="191" name="UAT_BREAKPOINT_RECORD">
+      <description>record mission break point send to gcs during the return process if the task has not been completed,until receive IDENTIFY_BREAKPOINT </description>
+      <field type="int32_t" name="breakpoint_lat">latitude in degrees * 10^7 </field>
+      <field type="int32_t" name="breakpoint_lon">longitude in degrees * 10^7 </field>
+      <field type="int16_t" name="breakpoint_alt">alt meter * 10^2</field>
+      <field type="uint16_t" name="mission_index"></field>
+      <field type="int16_t" name="reserve1"></field>
+      <field type="int16_t" name="reserve2"></field>
+      <field type="int16_t" name="reserve3"></field>
+    </message>
+
+    <message id="193" name="UAT_CAMERA_STATUS">
+      <description>camera status to gcs </description>
+      <field type="uint8_t" name="visible_state">bit[0]:output enable/disable </field>
+      <field type="uint8_t" name="ir_state">bit[0]:output enable/disable bit[1:7]:enum IR_PALETTES</field>
+      <field type="uint8_t" name="laser_state">bit[0]:output enable/disable </field>
+      <field type="uint16_t" name="visible_zoom">visible zoom number * 10 </field>
+      <field type="uint16_t" name="ir_zoom">ir zoom number * 10 </field>
+      <field type="uint16_t" name="laser_distance">distance unit:m </field>
+      <field type="uint8_t" name="camera_state">bit[0]:recording bit[1:3] stream_type </field>
+      <field type="int32_t" name="target_lon_deg_1e7"></field>
+      <field type="int32_t" name="target_lat_deg_1e7"></field>
+    </message>
+
+    <message id="194" name="UAT_GAUSS">
+      <description>gauss projected coordinate unit:cm </description>
+      <field type="uint8_t" name="bitmask_hor">bit[0]:vehicle_pos  bit[1]:target_pos</field>
+      <field type="int8_t" name="vehicle_deg6_zoom">vehicle_deg6_zoom x</field> 
+      <field type="int32_t" name="vehilce_x">projection x</field>
+      <field type="int32_t" name="vehilce_y">projection y </field>
+      <field type="int8_t" name="target_deg6_zoom">target_deg6_zoom x</field> 
+      <field type="int32_t" name="target_x">projection x</field>
+      <field type="int32_t" name="target_y">projection y </field>
+    </message>
+
+    <message id="195" name="UAT_COMMON_STATUS">
+      <description>UAT_COMMON_STATUS</description>
+      <field type="uint32_t" name="device_id">payload id</field>
+      <field type="uint16_t" name="type" enum="UAT_STATUS_TYPE">Empty </field>
+      <field type="int32_t" name="param1">Empty </field>
+      <field type="int32_t" name="param2">Empty </field>
+      <field type="int32_t" name="param3">Empty </field>
+      <field type="float" name="param4">Empty </field>
+      <field type="float" name="param5">Empty </field>
+      <field type="float" name="param6">Empty </field>
+      <field type="float" name="param7">Empty </field>
+    </message>
+
+    <message id="196" name="UAT_BATTERY_STATUS">
+      <description>UAT_BATTERY_STATUS</description>
+      <field type="uint32_t" name="device_id">Battery ID</field>
+      <field type="uint16_t" name="state" enum="UAT_BATTERY_STATE" display="bitmask"> bitmask of battery state</field>
+      <field type="uint8_t" name="health" units="%"> </field>
+      <field type="uint16_t" name="voltage_battery" units="mV" invalid="UINT16_MAX">Battery voltage</field>
+      <field type="int16_t" name="current_battery" units="mA" invalid="-1">Battery current</field>
+      <field type="int8_t" name="battery_remaining" units="%" invalid="-1">Battery energy remaining</field>
+      <field type="uint32_t" name="time_remaining" units="s" invalid="0">Remaining battery time</field>
+      <field type="int8_t" name="temperature" units="cdegC" invalid="-1">Battery energy remaining</field>
+      <field type="uint16_t" name="cycle_count" invalid="UINT16_MAX">Charge/discharge cycle count. UINT16_MAX: field not provided.</field>
+      <field type="uint16_t[14]" name="voltages" units="mV" invalid="[UINT16_MAX]">Battery voltage of cells 1 to 14</field>
+    </message>
+
+    <message id="197" name="UAT_SYS_STATUS">
+      <description>The system's state.</description>
+      <field type="uint64_t" name="event_code1">A bit represents a message.</field>
+      <field type="uint64_t" name="event_code2">A bit represents a message.</field>
+      <field type="uint64_t" name="event_code3">A bit represents a message.</field>
+      <field type="uint64_t" name="event_code4">A bit represents a message.</field>
+    </message>
+    
+    <message id="226" name="UAT_UPGRADE_FRAME">
+      <description></description>
+      <field type="uint32_t" name="gcs_security_key"></field>
+      <field type="uint32_t" name="device_security_key"></field>
+      <field type="uint8_t" name="vaild_len"></field>
+      <field type="uint8_t[64]" name="buffer"></field>
+    </message>
+
+    <message id="227" name="UAT_ROSTEST">
+      <description></description>
+      <field type="uint8_t" name="cmd"></field>
+    </message>
+
+
+
+    <message id="228" name="UAT_UPGRADE_CMD">
+      <description></description>
+      <field type="uint32_t" name="gcs_security_key"></field>
+      <field type="uint32_t" name="device_security_key"></field>
+      <field type="uint8_t" name="cmd_type"></field>
+      <field type="uint32_t" name="value"></field>
+    </message>
+    <!-- 
+  0xA1:request device upgrade
+  0xA2:response request upgrade
+  0xB1:query device upgrade status
+  0xB2:response ready 
+  0xB3:response not ready
+  0xC1:gcs upgrade ready
+  0xD1:device request next firmware data
+  0xD2:device request current firmware data
+  0xE1:firmware upgrade over value is crc
+  0xE2:crc check upgrade ok 
+  0xE3:crc mismatch upgrade fail
+ -->
+
+    <message id="229" name="UAT_PERIPHERAL_VERSION">
+      <description></description>
+      <field type="uint32_t" name="device_type"></field>
+      <field type="uint32_t" name="device_id"></field>
+      <field type="uint32_t" name="firmware_version"></field>
+      <field type="uint32_t" name="firmware_git_hash"></field>
+      <field type="uint32_t" name="hardware_version"></field>
+      <field type="uint8_t[18]" name="uid">Unique device ID by hardware</field>
+    </message>
+    <!-- 
+UA_NODEID_AC          (7) 0x07
+UA_NODEID_GNSS        (11)0x0B
+UA_BATTERY_LEFT       (20)0X14
+UA_BATTERY_RIGHT      (21)0X15
+UA_VBASEBOARD	        (25)0X19
+UA_ESC_n                  0xFn
+
+32bit version 使用说明
+				major = (version >> (8 * 3)) & 0xFF;
+				minor = (version >> (8 * 2)) & 0xFF;
+				patch = (version >> (8 * 1)) & 0xFF;
+				type = (version >> (8 * 0)) & 0xFF;
+type用于标识release或者debug版本区分
+例如release v3.2.27对应字段关系
+major = 3
+minor = 2
+patch = 27
+type = 0xff
+version = 0x03031BFF
+ -->
+    <message id="889" name="UAT_APRILTAG_HIL">
+      <description></description>
+      <field type="float" name="position_x"></field>
+      <field type="float" name="position_y"></field>
+      <field type="float" name="position_z"></field>
+      <field type="float" name="roll"></field>
+      <field type="float" name="pitch"></field>
+      <field type="float" name="yaw"></field>
+    </message>
+
+    <message id="10000" name="SKY_HANGAR_PERIPHERY_INFO">
+      <description>机库周边环境信息（雨量、风、光照、温湿度、气压等）</description>
+      <!-- rainfall: 雨量，单位自定义，如 mm -->
+      <field type="float"   name="rainfall"></field>
+      <!-- wind_speed: 风速，例如 m/s -->
+      <field type="float"   name="wind_speed"></field>
+      <!-- wind_direction: 风向，约定 0~359 deg -->
+      <field type="float"   name="wind_direction"></field>
+      <!-- uv_intensity: 紫外线强度 -->
+      <field type="float"   name="uv_intensity"></field>
+      <!-- light_intensity: 光照强度 -->
+      <field type="float"   name="light_intensity"></field>
+      <!-- outdoor_temperature: 室外温度 -->
+      <field type="float"   name="outdoor_temperature"></field>
+      <!-- indoor_temperature: 室内温度 -->
+      <field type="float"   name="indoor_temperature"></field>
+      <!-- indoor_humidity: 室内湿度 -->
+      <field type="float"   name="indoor_humidity"></field>
+      <!-- outdoor_humidity: 室外湿度 -->
+      <field type="float"   name="outdoor_humidity"></field>
+      <!-- pressure: 气压，例如 Pa 或 hPa -->
+      <field type="float"   name="pressure"></field>
+    </message>
+
+  </messages>
+</mavlink>

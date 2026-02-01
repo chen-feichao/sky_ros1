@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROS Web控制界面</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        .status.connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .video-container {
+            width: 100%;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .video-container video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .btn-secondary {
+            background: #757575;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #616161;
+        }
+
+        .topic-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .topic-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .topic-item:hover {
+            background: #e0e0e0;
+        }
+
+        .topic-item.selected {
+            background: #667eea;
+            color: white;
+        }
+
+        .message-log {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            background: #f9f9f9;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-left: 3px solid #667eea;
+            padding-left: 10px;
+        }
+
+        .log-entry.error {
+            border-left-color: #f44336;
+            color: #f44336;
+        }
+
+        .log-entry.success {
+            border-left-color: #4caf50;
+            color: #4caf50;
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .control-buttons .btn {
+            flex: 1;
+            min-width: 120px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚁 ROS Web控制界面</h1>
+            <div id="status" class="status disconnected">未连接</div>
+        </div>
+
+        <div class="main-content">
+            <!-- 左侧：视频和控制 -->
+            <div>
+                <div class="panel">
+                    <h2>📹 RTSP视频流</h2>
+                    <div class="video-container">
+                        <video id="videoPlayer" controls autoplay muted>
+                            <source id="hlsSource" type="application/x-mpegURL">
+                            您的浏览器不支持视频播放
+                        </video>
+                    </div>
+                    <div class="form-group">
+                        <label>RTSP地址:</label>
+                        <input type="text" id="rtspUrl" placeholder="rtsp://example.com/stream" value="rtsp://example.com/stream">
+                        <button class="btn btn-primary" onclick="updateVideoSource()">更新视频源</button>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>🎮 快速控制</h2>
+                    <div class="control-buttons">
+                        <button class="btn btn-success" onclick="armVehicle(true)">解锁</button>
+                        <button class="btn btn-danger" onclick="armVehicle(false)">上锁</button>
+                        <button class="btn btn-primary" onclick="setMode('OFFBOARD')">Offboard模式</button>
+                        <button class="btn btn-primary" onclick="setMode('MANUAL')">手动模式</button>
+                        <button class="btn btn-secondary" onclick="publishTestMessage()">测试消息</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：话题和服务 -->
+            <div>
+                <div class="panel">
+                    <h2>📡 ROS话题</h2>
+                    <div class="form-group">
+                        <button class="btn btn-secondary" onclick="loadTopics()">刷新话题列表</button>
+                    </div>
+                    <div id="topicList" class="topic-list">
+                        <div style="text-align: center; color: #999; padding: 20px;">
+                            点击"刷新话题列表"加载话题
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>选择话题:</label>
+                        <select id="topicSelect">
+                            <option value="">-- 选择话题 --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>消息类型:</label>
+                        <select id="msgTypeSelect">
+                            <option value="std_msgs/String">std_msgs/String</option>
+                            <option value="geometry_msgs/Twist">geometry_msgs/Twist</option>
+                            <option value="std_msgs/Bool">std_msgs/Bool</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>消息内容 (JSON):</label>
+                        <textarea id="messageContent" placeholder='{"data": "Hello ROS"}'></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="publishTopic()">发布消息</button>
+                    <button class="btn btn-success" onclick="subscribeTopic()">订阅话题</button>
+                    <button class="btn btn-danger" onclick="unsubscribeTopic()">取消订阅</button>
+                </div>
+
+                <div class="panel">
+                    <h2>🔧 ROS服务</h2>
+                    <div class="form-group">
+                        <button class="btn btn-secondary" onclick="loadServices()">刷新服务列表</button>
+                    </div>
+                    <div class="form-group">
+                        <label>服务名称:</label>
+                        <select id="serviceSelect">
+                            <option value="">-- 选择服务 --</option>
+                            <option value="/mavros/set_mode">/mavros/set_mode</option>
+                            <option value="/mavros/cmd/arming">/mavros/cmd/arming</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>请求参数 (JSON):</label>
+                        <textarea id="serviceRequest" placeholder='{"mode": "OFFBOARD"}'></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="callService()">调用服务</button>
+                </div>
+
+                <div class="panel">
+                    <h2>📋 消息日志</h2>
+                    <div id="messageLog" class="message-log">
+                        <div class="log-entry">等待连接...</div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="clearLog()">清空日志</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket连接
+        const socket = io();
+        const API_BASE = window.location.origin;
+
+        // 连接状态
+        socket.on('connect', () => {
+            updateStatus(true);
+            addLog('已连接到ROS服务器', 'success');
+        });
+
+        socket.on('disconnect', () => {
+            updateStatus(false);
+            addLog('已断开连接', 'error');
+        });
+
+        socket.on('status', (data) => {
+            addLog(data.message, 'success');
+        });
+
+        socket.on('topic_data', (data) => {
+            addLog(`话题 ${data.topic}: ${JSON.stringify(data.data)}`, 'success');
+        });
+
+        function updateStatus(connected) {
+            const statusEl = document.getElementById('status');
+            if (connected) {
+                statusEl.textContent = '已连接';
+                statusEl.className = 'status connected';
+            } else {
+                statusEl.textContent = '未连接';
+                statusEl.className = 'status disconnected';
+            }
+        }
+
+        function addLog(message, type = '') {
+            const logEl = document.getElementById('messageLog');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('messageLog').innerHTML = '';
+        }
+
+        // 加载话题列表
+        async function loadTopics() {
+            try {
+                const response = await fetch(`${API_BASE}/api/topics`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const topicListEl = document.getElementById('topicList');
+                    const topicSelectEl = document.getElementById('topicSelect');
+                    
+                    topicListEl.innerHTML = '';
+                    topicSelectEl.innerHTML = '<option value="">-- 选择话题 --</option>';
+                    
+                    data.topics.forEach(topic => {
+                        const item = document.createElement('div');
+                        item.className = 'topic-item';
+                        item.textContent = `${topic.name} (${topic.type})`;
+                        item.onclick = () => {
+                            document.querySelectorAll('.topic-item').forEach(el => el.classList.remove('selected'));
+                            item.classList.add('selected');
+                            topicSelectEl.value = topic.name;
+                        };
+                        topicListEl.appendChild(item);
+                        
+                        const option = document.createElement('option');
+                        option.value = topic.name;
+                        option.textContent = `${topic.name} (${topic.type})`;
+                        topicSelectEl.appendChild(option);
+                    });
+                    
+                    addLog(`已加载 ${data.topics.length} 个话题`, 'success');
+                }
+            } catch (error) {
+                addLog(`加载话题失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 加载服务列表
+        async function loadServices() {
+            try {
+                const response = await fetch(`${API_BASE}/api/services`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const serviceSelectEl = document.getElementById('serviceSelect');
+                    serviceSelectEl.innerHTML = '<option value="">-- 选择服务 --</option>';
+                    
+                    data.services.forEach(service => {
+                        const option = document.createElement('option');
+                        option.value = service.name;
+                        option.textContent = service.name;
+                        serviceSelectEl.appendChild(option);
+                    });
+                    
+                    addLog(`已加载 ${data.services.length} 个服务`, 'success');
+                }
+            } catch (error) {
+                addLog(`加载服务失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 发布话题
+        async function publishTopic() {
+            const topic = document.getElementById('topicSelect').value;
+            const msgType = document.getElementById('msgTypeSelect').value;
+            const content = document.getElementById('messageContent').value;
+            
+            if (!topic) {
+                addLog('请选择话题', 'error');
+                return;
+            }
+            
+            try {
+                let msgData = {};
+                if (content) {
+                    msgData = JSON.parse(content);
+                } else {
+                    if (msgType === 'std_msgs/String') {
+                        msgData = { data: 'Hello ROS' };
+                    } else if (msgType === 'geometry_msgs/Twist') {
+                        msgData = { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
+                    }
+                }
+                
+                const response = await fetch(`${API_BASE}/api/publish`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: topic,
+                        type: msgType,
+                        data: msgData
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    addLog(data.message, 'success');
+                } else {
+                    addLog(`发布失败: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`发布消息错误: ${error.message}`, 'error');
+            }
+        }
+
+        // 订阅话题
+        async function subscribeTopic() {
+            const topic = document.getElementById('topicSelect').value;
+            
+            if (!topic) {
+                addLog('请选择话题', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/subscribe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic: topic })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    addLog(data.message, 'success');
+                } else {
+                    addLog(`订阅失败: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`订阅话题错误: ${error.message}`, 'error');
+            }
+        }
+
+        // 取消订阅
+        async function unsubscribeTopic() {
+            const topic = document.getElementById('topicSelect').value;
+            
+            if (!topic) {
+                addLog('请选择话题', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/unsubscribe`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic: topic })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    addLog(data.message, 'success');
+                } else {
+                    addLog(`取消订阅失败: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`取消订阅错误: ${error.message}`, 'error');
+            }
+        }
+
+        // 调用服务
+        async function callService() {
+            const service = document.getElementById('serviceSelect').value;
+            const requestText = document.getElementById('serviceRequest').value;
+            
+            if (!service) {
+                addLog('请选择服务', 'error');
+                return;
+            }
+            
+            try {
+                let requestData = {};
+                if (requestText) {
+                    requestData = JSON.parse(requestText);
+                }
+                
+                const response = await fetch(`${API_BASE}/api/call_service`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        service: service,
+                        request: requestData
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    addLog(data.message, 'success');
+                } else {
+                    addLog(`服务调用失败: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`调用服务错误: ${error.message}`, 'error');
+            }
+        }
+
+        // 快速控制函数
+        async function armVehicle(arm) {
+            document.getElementById('serviceSelect').value = '/mavros/cmd/arming';
+            document.getElementById('serviceRequest').value = JSON.stringify({ value: arm });
+            await callService();
+        }
+
+        async function setMode(mode) {
+            document.getElementById('serviceSelect').value = '/mavros/set_mode';
+            document.getElementById('serviceRequest').value = JSON.stringify({ mode: mode });
+            await callService();
+        }
+
+        async function publishTestMessage() {
+            document.getElementById('topicSelect').value = '/test_topic';
+            document.getElementById('messageContent').value = JSON.stringify({ data: 'Test message from web' });
+            await publishTopic();
+        }
+
+        // 视频流处理
+        function updateVideoSource() {
+            const rtspUrl = document.getElementById('rtspUrl').value;
+            // 注意：浏览器不能直接播放RTSP，需要后端转换
+            // 这里假设HLS服务器运行在5001端口
+            const hlsUrl = `http://${window.location.hostname}:5001/hls/playlist.m3u8`;
+            const videoPlayer = document.getElementById('videoPlayer');
+            const hlsSource = document.getElementById('hlsSource');
+            
+            // 如果浏览器支持HLS
+            if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                hlsSource.src = hlsUrl;
+                videoPlayer.load();
+                addLog(`视频源已更新: ${hlsUrl}`, 'success');
+            } else {
+                // 使用hls.js库（需要额外引入）
+                addLog('浏览器不支持HLS，请使用Chrome或Safari，或安装hls.js库', 'error');
+            }
+        }
+
+        // 页面加载时初始化
+        window.onload = () => {
+            loadTopics();
+            loadServices();
+        };
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自定义ROS控制界面</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            color: #333;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .status.connected {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status.disconnected {
+            background: #f44336;
+            color: white;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .video-container {
+            width: 100%;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .video-container video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .control-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-success {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #45a049;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .btn-warning {
+            background: #ff9800;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #f57c00;
+        }
+
+        .btn-info {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #1976D2;
+        }
+
+        .message-log {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            background: #f9f9f9;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 5px;
+            border-left: 3px solid #667eea;
+            padding-left: 10px;
+        }
+
+        .log-entry.error {
+            border-left-color: #f44336;
+            color: #f44336;
+        }
+
+        .log-entry.success {
+            border-left-color: #4caf50;
+            color: #4caf50;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚁 自定义ROS控制界面</h1>
+            <div id="status" class="status disconnected">未连接</div>
+        </div>
+
+        <div class="main-content">
+            <!-- 左侧：视频流 -->
+            <div class="panel">
+                <h2>📹 RTSP视频流</h2>
+                <div class="video-container">
+                    <video id="videoPlayer" controls autoplay muted>
+                        <source id="hlsSource" type="application/x-mpegURL">
+                        您的浏览器不支持视频播放
+                    </video>
+                </div>
+                <div class="form-group">
+                    <label>RTSP地址:</label>
+                    <input type="text" id="rtspUrl" placeholder="rtsp://192.168.1.100:8554/stream" 
+                           value="rtsp://example.com/stream">
+                    <button class="btn btn-primary" onclick="updateVideoSource()" style="margin-top: 10px; width: 100%;">
+                        更新视频源
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧：控制按钮和日志 -->
+            <div>
+                <div class="panel">
+                    <h2>🎮 控制按钮</h2>
+                    <div class="control-buttons">
+                        <!-- ========== 在这里添加你的自定义按钮 ========== -->
+                        
+                        <!-- 示例1: 发布话题消息 -->
+                        <button class="btn btn-primary" onclick="publishCustomTopic('/my_topic', 'std_msgs/String', {data: 'Hello'})">
+                            发布话题
+                        </button>
+
+                        <!-- 示例2: 调用ROS服务 -->
+                        <button class="btn btn-success" onclick="callCustomService('/my_service', {param: 'value'})">
+                            调用服务
+                        </button>
+
+                        <!-- 示例3: 发布Twist消息（控制移动） -->
+                        <button class="btn btn-info" onclick="publishTwist(0.5, 0, 0, 0, 0, 0)">
+                            前进
+                        </button>
+
+                        <!-- 示例4: 发布Bool消息 -->
+                        <button class="btn btn-warning" onclick="publishBool('/enable_feature', true)">
+                            启用功能
+                        </button>
+
+                        <!-- 示例5: MAVROS服务调用 -->
+                        <button class="btn btn-success" onclick="armVehicle(true)">
+                            解锁
+                        </button>
+                        <button class="btn btn-danger" onclick="armVehicle(false)">
+                            上锁
+                        </button>
+
+                        <!-- 示例6: 设置飞行模式 -->
+                        <button class="btn btn-primary" onclick="setMode('OFFBOARD')">
+                            Offboard模式
+                        </button>
+                        <button class="btn btn-primary" onclick="setMode('MANUAL')">
+                            手动模式
+                        </button>
+
+                        <!-- ========== 在这里继续添加更多按钮 ========== -->
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>📋 操作日志</h2>
+                    <div id="messageLog" class="message-log">
+                        <div class="log-entry">等待连接...</div>
+                    </div>
+                    <button class="btn btn-primary" onclick="clearLog()" style="margin-top: 10px; width: 100%;">
+                        清空日志
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 配置区域 ==========
+        const API_BASE = window.location.origin;
+        const HLS_PORT = 5001;  // HLS服务器端口，需要与rtsp_to_hls.py的端口一致
+        
+        // ========== WebSocket连接 ==========
+        const socket = io();
+        
+        socket.on('connect', () => {
+            updateStatus(true);
+            addLog('已连接到ROS服务器', 'success');
+        });
+
+        socket.on('disconnect', () => {
+            updateStatus(false);
+            addLog('已断开连接', 'error');
+        });
+
+        socket.on('status', (data) => {
+            addLog(data.message, 'success');
+        });
+
+        socket.on('topic_data', (data) => {
+            addLog(`话题 ${data.topic}: ${JSON.stringify(data.data)}`, 'success');
+        });
+
+        // ========== 工具函数 ==========
+        function updateStatus(connected) {
+            const statusEl = document.getElementById('status');
+            if (connected) {
+                statusEl.textContent = '已连接';
+                statusEl.className = 'status connected';
+            } else {
+                statusEl.textContent = '未连接';
+                statusEl.className = 'status disconnected';
+            }
+        }
+
+        function addLog(message, type = '') {
+            const logEl = document.getElementById('messageLog');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('messageLog').innerHTML = '';
+        }
+
+        // ========== 视频流处理 ==========
+        function updateVideoSource() {
+            const rtspUrl = document.getElementById('rtspUrl').value;
+            // HLS服务器地址（假设与Web服务器在同一主机）
+            const hlsUrl = `http://${window.location.hostname}:${HLS_PORT}/hls/playlist.m3u8`;
+            const videoPlayer = document.getElementById('videoPlayer');
+            const hlsSource = document.getElementById('hlsSource');
+            
+            if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                hlsSource.src = hlsUrl;
+                videoPlayer.load();
+                addLog(`视频源已更新: ${hlsUrl}`, 'success');
+                addLog(`注意: 需要确保RTSP转HLS服务正在运行，RTSP地址: ${rtspUrl}`, '');
+            } else {
+                addLog('浏览器不支持HLS，请使用Chrome或Safari，或安装hls.js库', 'error');
+            }
+        }
+
+        // ========== ROS话题发布函数 ==========
+        
+        /**
+         * 发布自定义话题消息
+         * @param {string} topic - 话题名称，例如 '/cmd_vel'
+         * @param {string} msgType - 消息类型，例如 'std_msgs/String', 'geometry_msgs/Twist', 'std_msgs/Bool'
+         * @param {object} data - 消息数据对象
+         */
+        async function publishCustomTopic(topic, msgType, data) {
+            try {
+                const response = await fetch(`${API_BASE}/api/publish`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        topic: topic,
+                        type: msgType,
+                        data: data
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addLog(`✓ 已发布到 ${topic}: ${JSON.stringify(data)}`, 'success');
+                } else {
+                    addLog(`✗ 发布失败: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`✗ 发布错误: ${error.message}`, 'error');
+            }
+        }
+
+        /**
+         * 发布Twist消息（用于控制移动）
+         * @param {number} linearX - 线速度X
+         * @param {number} linearY - 线速度Y
+         * @param {number} linearZ - 线速度Z
+         * @param {number} angularX - 角速度X
+         * @param {number} angularY - 角速度Y
+         * @param {number} angularZ - 角速度Z
+         */
+        async function publishTwist(linearX, linearY, linearZ, angularX, angularY, angularZ) {
+            await publishCustomTopic('/cmd_vel', 'geometry_msgs/Twist', {
+                linear: { x: linearX, y: linearY, z: linearZ },
+                angular: { x: angularX, y: angularY, z: angularZ }
+            });
+        }
+
+        /**
+         * 发布Bool消息
+         * @param {string} topic - 话题名称
+         * @param {boolean} value - Bool值
+         */
+        async function publishBool(topic, value) {
+            await publishCustomTopic(topic, 'std_msgs/Bool', { data: value });
+        }
+
+        // ========== ROS服务调用函数 ==========
+        
+        /**
+         * 调用自定义ROS服务
+         * @param {string} service - 服务名称，例如 '/mavros/set_mode'
+         * @param {object} requestData - 服务请求参数
+         */
+        async function callCustomService(service, requestData) {
+            try {
+                const response = await fetch(`${API_BASE}/api/call_service`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        service: service,
+                        request: requestData
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addLog(`✓ 服务调用成功: ${service}`, 'success');
+                    if (result.message) {
+                        addLog(`  ${result.message}`, 'success');
+                    }
+                } else {
+                    addLog(`✗ 服务调用失败: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`✗ 调用服务错误: ${error.message}`, 'error');
+            }
+        }
+
+        /**
+         * 解锁/上锁飞行器（MAVROS服务）
+         * @param {boolean} arm - true为解锁，false为上锁
+         */
+        async function armVehicle(arm) {
+            await callCustomService('/mavros/cmd/arming', { value: arm });
+        }
+
+        /**
+         * 设置飞行模式（MAVROS服务）
+         * @param {string} mode - 模式名称，例如 'OFFBOARD', 'MANUAL', 'AUTO'
+         */
+        async function setMode(mode) {
+            await callCustomService('/mavros/set_mode', { mode: mode });
+        }
+
+        // ========== 页面加载时初始化 ==========
+        window.onload = () => {
+            addLog('页面已加载，等待连接...', '');
+        };
+    </script>
+</body>
+</html>
