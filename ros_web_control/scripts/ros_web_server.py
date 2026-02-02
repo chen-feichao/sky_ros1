@@ -19,7 +19,7 @@ from flask_socketio import SocketIO, emit
 import std_msgs.msg
 import geometry_msgs.msg
 from mavros_msgs.msg import State
-from mavros_msgs.srv import SetMode, CommandBool
+from mavros_msgs.srv import SetMode, CommandBool, CommandInt
 
 # 尝试导入psutil（可选依赖）
 try:
@@ -31,6 +31,39 @@ except ImportError:
 
 # ROS节点初始化
 rospy.init_node('ros_web_server', anonymous=True)
+
+# 控制命令枚举
+class ControlCommand:
+    """控制命令枚举 - 使用MAV_CMD自定义命令范围 (400-499)"""
+    OPEN_ROLLER_DOOR = 400      # 开卷帘门
+    CLOSE_ROLLER_DOOR = 401     # 关卷帘门
+    OPEN_UPPER_CABINET = 402    # 开上柜门
+    OPEN_MIDDLE_CABINET = 403   # 开中柜门
+    OPEN_LOWER_CABINET = 404    # 开下柜门
+    RELEASE_AIRCRAFT = 405      # 释放飞行器
+    RETRACT_AIRCRAFT = 406      # 收纳飞行器
+    OPEN_DISCHARGE_DOOR = 407   # 开下料门
+    CLOSE_DISCHARGE_DOOR = 408  # 关下料门
+    ADJUST_CARGO = 409          # 货物调整
+    
+    # 命令名称映射
+    COMMAND_NAMES = {
+        OPEN_ROLLER_DOOR: "开卷帘门",
+        CLOSE_ROLLER_DOOR: "关卷帘门",
+        OPEN_UPPER_CABINET: "开上柜门",
+        OPEN_MIDDLE_CABINET: "开中柜门",
+        OPEN_LOWER_CABINET: "开下柜门",
+        RELEASE_AIRCRAFT: "释放飞行器",
+        RETRACT_AIRCRAFT: "收纳飞行器",
+        OPEN_DISCHARGE_DOOR: "开下料门",
+        CLOSE_DISCHARGE_DOOR: "关下料门",
+        ADJUST_CARGO: "货物调整"
+    }
+    
+    @classmethod
+    def get_name(cls, command_id):
+        """获取命令名称"""
+        return cls.COMMAND_NAMES.get(command_id, f"未知命令({command_id})")
 
 # 获取ROS包路径
 web_path = None
@@ -268,6 +301,49 @@ def unsubscribe_topic():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/control_command', methods=['POST'])
+def control_command():
+    """调用控制命令（使用command_int服务）"""
+    try:
+        data = request.json
+        command_id = data.get('command_id')
+        
+        if command_id is None:
+            return jsonify({'success': False, 'error': '命令ID不能为空'}), 400
+        
+        # 调用command_int服务
+        try:
+            command_int = rospy.ServiceProxy('/mavros/cmd/command_int', CommandInt)
+            response = command_int(
+                broadcast=False,
+                frame=3,  # MAV_FRAME_GLOBAL_RELATIVE_ALT
+                command=command_id,
+                current=0,
+                autocontinue=0,
+                param1=0.0,
+                param2=0.0,
+                param3=0.0,
+                param4=0.0,
+                x=0,
+                y=0,
+                z=0.0
+            )
+            
+            command_name = ControlCommand.get_name(command_id)
+            return jsonify({
+                'success': response.success,
+                'message': f'{command_name} {"成功" if response.success else "失败"}',
+                'command_id': command_id,
+                'command_name': command_name
+            })
+        except Exception as e:
+            rospy.logerr(f"调用command_int失败: {e}")
+            return jsonify({'success': False, 'error': str(e)}), 500
+            
+    except Exception as e:
+        rospy.logerr(f"控制命令错误: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/api/call_service', methods=['POST'])
 def call_service():
     """调用ROS服务"""
@@ -303,6 +379,45 @@ def call_service():
                     'message': f'{"上锁" if arm else "解锁"} {"成功" if response.success else "失败"}'
                 })
             except Exception as e:
+                return jsonify({'success': False, 'error': str(e)}), 500
+        
+        elif service_name == '/mavros/cmd/command_int':
+            try:
+                command_int = rospy.ServiceProxy(service_name, CommandInt)
+                # 获取命令参数
+                command_id = request_data.get('command', 0)
+                param1 = request_data.get('param1', 0.0)
+                param2 = request_data.get('param2', 0.0)
+                param3 = request_data.get('param3', 0.0)
+                param4 = request_data.get('param4', 0.0)
+                x = request_data.get('x', 0)
+                y = request_data.get('y', 0)
+                z = request_data.get('z', 0.0)
+                frame = request_data.get('frame', 3)  # MAV_FRAME_GLOBAL_RELATIVE_ALT
+                broadcast = request_data.get('broadcast', False)
+                
+                response = command_int(
+                    broadcast=broadcast,
+                    frame=frame,
+                    command=command_id,
+                    current=0,
+                    autocontinue=0,
+                    param1=param1,
+                    param2=param2,
+                    param3=param3,
+                    param4=param4,
+                    x=x,
+                    y=y,
+                    z=z
+                )
+                
+                command_name = ControlCommand.get_name(command_id)
+                return jsonify({
+                    'success': response.success,
+                    'message': f'{command_name} {"成功" if response.success else "失败"}'
+                })
+            except Exception as e:
+                rospy.logerr(f"调用command_int失败: {e}")
                 return jsonify({'success': False, 'error': str(e)}), 500
         
         else:

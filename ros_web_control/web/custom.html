@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -218,6 +219,7 @@
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <div class="header">
@@ -237,9 +239,10 @@
                 </div>
                 <div class="form-group">
                     <label>RTSP地址:</label>
-                    <input type="text" id="rtspUrl" placeholder="rtsp://192.168.1.100:8554/stream" 
-                           value="rtsp://example.com/stream">
-                    <button class="btn btn-primary" onclick="updateVideoSource()" style="margin-top: 10px; width: 100%;">
+                    <input type="text" id="rtspUrl" placeholder="rtsp://192.168.1.100:8554/stream"
+                        value="rtsp://example.com/stream">
+                    <button class="btn btn-primary" onclick="updateVideoSource()"
+                        style="margin-top: 10px; width: 100%;">
                         更新视频源
                     </button>
                 </div>
@@ -250,45 +253,45 @@
                 <div class="panel">
                     <h2>🎮 控制按钮</h2>
                     <div class="control-buttons">
-                        <!-- ========== 在这里添加你的自定义按钮 ========== -->
-                        
-                        <!-- 示例1: 发布话题消息 -->
-                        <button class="btn btn-primary" onclick="publishCustomTopic('/my_topic', 'std_msgs/String', {data: 'Hello'})">
-                            发布话题
+                        <!-- 卷帘门控制 -->
+                        <button class="btn btn-success" onclick="openRollerDoor()">
+                            开卷帘门
+                        </button>
+                        <button class="btn btn-danger" onclick="closeRollerDoor()">
+                            关卷帘门
                         </button>
 
-                        <!-- 示例2: 调用ROS服务 -->
-                        <button class="btn btn-success" onclick="callCustomService('/my_service', {param: 'value'})">
-                            调用服务
+                        <!-- 柜门控制 -->
+                        <button class="btn btn-primary" onclick="openUpperCabinet()">
+                            开上柜门
+                        </button>
+                        <button class="btn btn-primary" onclick="openMiddleCabinet()">
+                            开中柜门
+                        </button>
+                        <button class="btn btn-primary" onclick="openLowerCabinet()">
+                            开下柜门
                         </button>
 
-                        <!-- 示例3: 发布Twist消息（控制移动） -->
-                        <button class="btn btn-info" onclick="publishTwist(0.5, 0, 0, 0, 0, 0)">
-                            前进
+                        <!-- 飞行器控制 -->
+                        <button class="btn btn-success" onclick="releaseAircraft()">
+                            释放飞行器
+                        </button>
+                        <button class="btn btn-warning" onclick="retractAircraft()">
+                            收纳飞行器
                         </button>
 
-                        <!-- 示例4: 发布Bool消息 -->
-                        <button class="btn btn-warning" onclick="publishBool('/enable_feature', true)">
-                            启用功能
+                        <!-- 下料门控制 -->
+                        <button class="btn btn-info" onclick="openDischargeDoor()">
+                            开下料门
+                        </button>
+                        <button class="btn btn-info" onclick="closeDischargeDoor()">
+                            关下料门
                         </button>
 
-                        <!-- 示例5: MAVROS服务调用 -->
-                        <button class="btn btn-success" onclick="armVehicle(true)">
-                            解锁
+                        <!-- 货物调整 -->
+                        <button class="btn btn-warning" onclick="adjustCargo()">
+                            货物调整
                         </button>
-                        <button class="btn btn-danger" onclick="armVehicle(false)">
-                            上锁
-                        </button>
-
-                        <!-- 示例6: 设置飞行模式 -->
-                        <button class="btn btn-primary" onclick="setMode('OFFBOARD')">
-                            Offboard模式
-                        </button>
-                        <button class="btn btn-primary" onclick="setMode('MANUAL')">
-                            手动模式
-                        </button>
-
-                        <!-- ========== 在这里继续添加更多按钮 ========== -->
                     </div>
                 </div>
 
@@ -309,10 +312,24 @@
         // ========== 配置区域 ==========
         const API_BASE = window.location.origin;
         const HLS_PORT = 5001;  // HLS服务器端口，需要与rtsp_to_hls.py的端口一致
-        
+
+        // ========== 控制命令枚举 ==========
+        const ControlCommand = {
+            OPEN_ROLLER_DOOR: 400,      // 开卷帘门
+            CLOSE_ROLLER_DOOR: 401,     // 关卷帘门
+            OPEN_UPPER_CABINET: 402,    // 开上柜门
+            OPEN_MIDDLE_CABINET: 403,   // 开中柜门
+            OPEN_LOWER_CABINET: 404,    // 开下柜门
+            RELEASE_AIRCRAFT: 405,      // 释放飞行器
+            RETRACT_AIRCRAFT: 406,       // 收纳飞行器
+            OPEN_DISCHARGE_DOOR: 407,    // 开下料门
+            CLOSE_DISCHARGE_DOOR: 408,   // 关下料门
+            ADJUST_CARGO: 409            // 货物调整
+        };
+
         // ========== WebSocket连接 ==========
         const socket = io();
-        
+
         socket.on('connect', () => {
             updateStatus(true);
             addLog('已连接到ROS服务器', 'success');
@@ -363,7 +380,7 @@
             const hlsUrl = `http://${window.location.hostname}:${HLS_PORT}/hls/playlist.m3u8`;
             const videoPlayer = document.getElementById('videoPlayer');
             const hlsSource = document.getElementById('hlsSource');
-            
+
             if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
                 hlsSource.src = hlsUrl;
                 videoPlayer.load();
@@ -375,7 +392,7 @@
         }
 
         // ========== ROS话题发布函数 ==========
-        
+
         /**
          * 发布自定义话题消息
          * @param {string} topic - 话题名称，例如 '/cmd_vel'
@@ -393,7 +410,7 @@
                         data: data
                     })
                 });
-                
+
                 const result = await response.json();
                 if (result.success) {
                     addLog(`✓ 已发布到 ${topic}: ${JSON.stringify(data)}`, 'success');
@@ -431,7 +448,7 @@
         }
 
         // ========== ROS服务调用函数 ==========
-        
+
         /**
          * 调用自定义ROS服务
          * @param {string} service - 服务名称，例如 '/mavros/set_mode'
@@ -447,7 +464,7 @@
                         request: requestData
                     })
                 });
-                
+
                 const result = await response.json();
                 if (result.success) {
                     addLog(`✓ 服务调用成功: ${service}`, 'success');
@@ -478,10 +495,111 @@
             await callCustomService('/mavros/set_mode', { mode: mode });
         }
 
+        // ========== 控制命令调用函数 ==========
+
+        /**
+         * 调用控制命令（使用command_int服务）
+         * @param {number} commandId - 命令ID（ControlCommand枚举值）
+         */
+        async function callControlCommand(commandId) {
+            try {
+                const response = await fetch(`${API_BASE}/api/control_command`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        command_id: commandId
+                    })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    addLog(`✓ ${result.command_name} 成功`, 'success');
+                } else {
+                    addLog(`✗ ${result.command_name || '命令'} 失败: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`✗ 调用命令错误: ${error.message}`, 'error');
+            }
+        }
+
+        // ========== 自定义控制函数 ==========
+
+        /**
+         * 开卷帘门
+         */
+        async function openRollerDoor() {
+            await callControlCommand(ControlCommand.OPEN_ROLLER_DOOR);
+        }
+
+        /**
+         * 关卷帘门
+         */
+        async function closeRollerDoor() {
+            await callControlCommand(ControlCommand.CLOSE_ROLLER_DOOR);
+        }
+
+        /**
+         * 开上柜门
+         */
+        async function openUpperCabinet() {
+            await callControlCommand(ControlCommand.OPEN_UPPER_CABINET);
+        }
+
+        /**
+         * 开中柜门
+         */
+        async function openMiddleCabinet() {
+            await callControlCommand(ControlCommand.OPEN_MIDDLE_CABINET);
+        }
+
+        /**
+         * 开下柜门
+         */
+        async function openLowerCabinet() {
+            await callControlCommand(ControlCommand.OPEN_LOWER_CABINET);
+        }
+
+        /**
+         * 释放飞行器
+         */
+        async function releaseAircraft() {
+            await callControlCommand(ControlCommand.RELEASE_AIRCRAFT);
+        }
+
+        /**
+         * 收纳飞行器
+         */
+        async function retractAircraft() {
+            await callControlCommand(ControlCommand.RETRACT_AIRCRAFT);
+        }
+
+        /**
+         * 开下料门
+         */
+        async function openDischargeDoor() {
+            await callControlCommand(ControlCommand.OPEN_DISCHARGE_DOOR);
+        }
+
+        /**
+         * 关下料门
+         */
+        async function closeDischargeDoor() {
+            await callControlCommand(ControlCommand.CLOSE_DISCHARGE_DOOR);
+        }
+
+        /**
+         * 货物调整
+         */
+        async function adjustCargo() {
+            await callControlCommand(ControlCommand.ADJUST_CARGO);
+        }
+
         // ========== 页面加载时初始化 ==========
         window.onload = () => {
             addLog('页面已加载，等待连接...', '');
+            addLog('使用command_int服务进行控制', 'success');
         };
     </script>
 </body>
+
 </html>

@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<launch>
+    <!-- ========== 参数配置 ========== -->
+    
+    <!-- MAVROS串口配置 -->
+    <arg name="fcu_url" default="serial:///dev/ttyUSB1:115200" />
+    <arg name="gcs_url" default="" />
+    <arg name="tgt_system" default="1" />
+    <arg name="tgt_component" default="1" />
+    <arg name="fcu_protocol" default="v2.0" />
+    <arg name="respawn_mavros" default="true" />
+    
+    <!-- ROS Web控制服务器参数 -->
+    <arg name="web_host" default="0.0.0.0" />
+    <arg name="web_port" default="6055" />
+    
+    <!-- RTSP转HLS参数（可选，需要时取消注释节点） -->
+    <arg name="rtsp_url" default="rtsp://example.com/stream" />
+    <arg name="hls_port" default="5001" />
+    <arg name="hls_output_dir" default="/tmp/hls" />
+    
+    <!-- ========== 启动MAVROS节点 ========== -->
+    <include file="$(find mavros)/launch/px4.launch">
+        <arg name="fcu_url" value="$(arg fcu_url)" />
+        <arg name="gcs_url" value="$(arg gcs_url)" />
+        <arg name="tgt_system" value="$(arg tgt_system)" />
+        <arg name="tgt_component" value="$(arg tgt_component)" />
+        <arg name="fcu_protocol" value="$(arg fcu_protocol)" />
+        <arg name="respawn_mavros" value="$(arg respawn_mavros)" />
+    </include>
+    
+    <!-- ========== 启动ROS Web服务器 ========== -->
+    <node name="ros_web_server" pkg="ros_web_control" type="ros_web_server.py" output="screen" respawn="true">
+        <param name="host" value="$(arg web_host)" />
+        <param name="port" value="$(arg web_port)" />
+    </node>
+    
+    <!-- ========== 启动RTSP转HLS服务（可选，需要时取消注释） ========== -->
+    <!-- 
+    <node name="rtsp_to_hls" pkg="ros_web_control" type="rtsp_to_hls.py" output="screen">
+        <param name="rtsp_url" value="$(arg rtsp_url)" />
+        <param name="host" value="$(arg web_host)" />
+        <param name="port" value="$(arg hls_port)" />
+        <param name="hls_output_dir" value="$(arg hls_output_dir)" />
+    </node>
+    -->
+    
+</launch>
